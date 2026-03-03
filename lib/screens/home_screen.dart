@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../providers/category_provider.dart';
+import 'category_articles_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -14,7 +16,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
 
-    // We delay execution to safely access context
+    // Safe call using context after widget is mounted
     Future.microtask(() {
       context.read<CategoryProvider>().loadCategories();
     });
@@ -28,14 +30,14 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       body: Consumer<CategoryProvider>(
         builder: (context, provider, child) {
-          // Loading state
+          // 1) Loading state
           if (provider.isLoading) {
             return const Center(
               child: CircularProgressIndicator(),
             );
           }
 
-          // Error state
+          // 2) Error state
           if (provider.error != null) {
             return Center(
               child: Text(
@@ -45,27 +47,34 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           }
 
-          // Empty state
+          // 3) Empty state
           if (provider.categories.isEmpty) {
             return const Center(
               child: Text('No categories found'),
             );
           }
 
-          // Data state
-          return ListView.builder(
+          // 4) Data state
+          return ListView.separated(
             itemCount: provider.categories.length,
+            separatorBuilder: (_, __) => const Divider(height: 1),
             itemBuilder: (context, index) {
               final category = provider.categories[index];
 
               return ListTile(
                 title: Text(category.name),
-                subtitle: Text(
-                  'Articles: ${category.articlesCount}',
-                ),
-                trailing: const Icon(Icons.arrow_forward_ios),
+                subtitle: Text('Articles: ${category.articlesCount}'),
+                trailing: const Icon(Icons.arrow_forward_ios, size: 16),
                 onTap: () {
-                  // Navigation will be implemented in Layer 2
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => CategoryArticlesScreen(
+                        categoryId: category.id,
+                        categoryName: category.name,
+                      ),
+                    ),
+                  );
                 },
               );
             },
